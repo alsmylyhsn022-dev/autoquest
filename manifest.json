@@ -1,0 +1,16 @@
+{
+  "name": "AutoQuest",
+  "description": "AutoQuest 1.1.0 by sy \u2014 Endcord. fade quests.py + modifyself DiscordDesktop headers (XSP, launch ids, quest-home Referer). enroll \u00b7 video-progress \u00b7 heartbeat.",
+  "authors": [
+    {
+      "name": "sy",
+      "id": "0"
+    }
+  ],
+  "main": "index.js",
+  "vendetta": {
+    "icon": "ic_leaf_24px"
+  },
+  "version": "1.1.0",
+  "hash": "ca6833dcee061e3dbd333572eb2be9da90a59a5c5dd53c7a06ac4996483882a4"
+}
