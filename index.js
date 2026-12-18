@@ -1,6 +1,6 @@
 (()=>{
 /**
- * AutoQuest 1.1.0 by sy — Endcord only.
+ * AutoQuest 1.6.0 by sy — Endcord only.
  * Shape: fade cogs/quests.py + modifyself/headers.py + utils/headers desktop pins.
  * Headers: DiscordDesktop UA, X-Super-Properties (launch_signature, client_launch_id,
  *   client_heartbeat_session_id, has_client_mods:false), quest-home Referer, locale/tz.
@@ -123,13 +123,10 @@ function request(method, path, body){
   var url=API+path;
   var h=headers();
   if(!h.Authorization)return Promise.resolve({status:401,data:null,error:"no token"});
+  var hasBody=body!==undefined&&body!==null&&method!=="GET"&&method!=="HEAD";
+  if(!hasBody){try{delete h["Content-Type"];}catch(_e){}}
   var opts={method:method,headers:h};
-  if(body!==undefined&&body!==null){
-    if(method==="GET"||method==="HEAD"){/* no body */}
-    else opts.body=JSON.stringify(body);
-  }else if(method!=="GET"&&method!=="HEAD"){
-    /* keep Content-Type only when body present — Discord accepts empty enroll bodies with JSON */
-  }
+  if(hasBody)opts.body=typeof body==="string"?body:JSON.stringify(body);
   if(typeof fetch==="function"){
     return fetch(url,opts).then(function(r){
       return r.text().then(function(txt){
@@ -152,7 +149,7 @@ function request(method, path, body){
         resolve({status:x.status,data:data});
       };
       x.onerror=function(){stats.httpErr++;resolve({status:0,error:"network"});};
-      x.send(body!==undefined&&body!==null?JSON.stringify(body):null);
+      x.send(hasBody?(typeof body==="string"?body:JSON.stringify(body)):null);
     }catch(e){stats.httpErr++;resolve({status:0,error:String(e)});}
   });
 }
@@ -301,6 +298,7 @@ async function getQuests(){
   stats.fetches++;
   log("GET /quests/@me",res.status);
   if(res.status===401||res.status===403){lastError="auth "+res.status;lastStatus="auth fail";return false;}
+  if(res.status===401||res.status===403){lastError="auth "+res.status;lastStatus="auth fail";return false;}
   if(res.status!==200||!res.data){lastError="fetch "+res.status+(res.error?" "+res.error:"");lastStatus="fetch fail";return false;}
   var data=res.data;
   var blk=data.quest_enrollment_blocked_until||data.questEnrollmentBlockedUntil;
@@ -344,7 +342,7 @@ async function enrollQuest(questId){
       if(blocked)blockUntil=parseLock(blocked);
       if(/suspend|block/i.test(msg))break;
     }
-    await sleep(800+Math.random()*1400);
+    await sleep(1500+Math.random()*2500);
   }
   if(st===429){
     var ra=5;
@@ -374,7 +372,7 @@ async function enrollAll(){
   for(var c=0;c<candidates.length&&n<maxN;c++){
     if(isBlocked())break;
     if(await enrollQuest(candidates[c]))n++;
-    await sleep(350+Math.random()*350);
+    await sleep(1200+Math.random()*1800);
   }
   return n;
 }
@@ -465,13 +463,14 @@ async function completerLoop(myRun){
   toast("AutoQuest running");
   while(running&&myRun===runId){
     try{
-      if(!getToken()){lastError="no token";lastStatus="no token";await sleep(15000);continue;}
+      if(!getToken()){lastError="no token";lastStatus="no token — stopped";running=false;toast("AutoQuest stopped · no token");break;}
       if(isBlocked()){
         lastStatus="blocked";
         await sleep(60000);
         continue;
       }
       await getQuests();
+      if(lastError&&/401|403|auth/i.test(String(lastError))){running=false;lastStatus="stopped · auth";toast("AutoQuest stopped · auth");break;}
       if(!running||myRun!==runId)break;
       var ne=await enrollAll();
       if(ne>0)toast("enrolled "+ne);
@@ -539,8 +538,8 @@ function statusLine(){
 function onLoad(){
   try{
     ensure();resolveMods();
-    log("onLoad AutoQuest 1.1.0 desktop headers");
-    toast("AutoQuest 1.1.0");
+    log("onLoad AutoQuest 1.6.0 desktop headers");
+    toast("AutoQuest 1.6.0");
     if(storage.auto)setTimeout(startAuto,1800);
   }catch(e){log("onLoad",String(e));}
 }
@@ -557,7 +556,7 @@ function Settings(){
   if(Forms&&Forms.FormRow){
     try{
       var kids=[];
-      kids.push(React.createElement(Forms.FormRow,{label:"AutoQuest 1.1.0",subLabel:line}));
+      kids.push(React.createElement(Forms.FormRow,{label:"AutoQuest 1.6.0",subLabel:line}));
       if(Forms.FormDivider)kids.push(React.createElement(Forms.FormDivider,null));
       if(Forms.FormSwitch){
         kids.push(React.createElement(Forms.FormRow,{
@@ -589,7 +588,7 @@ function Settings(){
       var Scroll=RN.ScrollView||RN.View;
       var Touch=RN.TouchableOpacity||RN.Pressable||RN.View;
       var rows=[];
-      rows.push(React.createElement(RN.Text,{key:"h",style:{color:"#fff",fontSize:18,fontWeight:"700",margin:16}},"AutoQuest 1.1.0"));
+      rows.push(React.createElement(RN.Text,{key:"h",style:{color:"#fff",fontSize:18,fontWeight:"700",margin:16}},"AutoQuest 1.6.0"));
       rows.push(React.createElement(RN.Text,{key:"s",style:{color:"#888",marginHorizontal:16,marginBottom:12}},line));
       function btn(k,lab,col,fn){rows.push(React.createElement(Touch,{key:k,onPress:fn,style:{padding:14,backgroundColor:col,marginHorizontal:16,borderRadius:8,marginTop:8}},React.createElement(RN.Text,{style:{color:"#fff",textAlign:"center",fontWeight:"700"}},lab)));}
       btn("ref","Refresh quests","#4e5058",function(){getQuests().then(function(ok){toast(ok?statusLine():"fetch failed");});});
@@ -599,7 +598,7 @@ function Settings(){
         var q=quests[id];
         rows.push(React.createElement(RN.Text,{key:id,style:{color:"#ccc",marginHorizontal:16,marginTop:10,fontSize:13}},(q.title||id).slice(0,48)+"\n"+q.status+" · "+q.task_type+" · "+(q.progress||0)+"/"+(q.target||"?")));
       });
-      return React.createElement(Scroll,{style:{flex:1}},rows);
+      return React.createElement(Scroll,{style:{flex:1},contentContainerStyle:{paddingBottom:48},keyboardShouldPersistTaps:"handled"},rows);
     }catch(e){log("RN",String(e));}
   }
   return null;
