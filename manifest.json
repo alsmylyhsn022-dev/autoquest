@@ -1,4 +1,5 @@
 {
+  "id": "sy.autoquest",
   "name": "AutoQuest",
   "description": "AutoQuest 1.6.0 by sy \u2014 Stops on 401, slower pacing, ScrollView.",
   "authors": [
